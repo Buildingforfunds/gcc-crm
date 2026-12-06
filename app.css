@@ -201,3 +201,26 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--brand2);padding:
 }
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 8px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+/* Construction / Real Estate switch */
+#mode{flex:none}
+.modesw{display:inline-flex;background:rgba(255,255,255,.12);border-radius:10px;padding:3px;gap:2px}
+.modesw a{color:#d5e5df;text-decoration:none;padding:6px 12px;border-radius:8px;font-weight:600;font-size:14px;white-space:nowrap}
+.modesw a:hover{color:#fff}
+.modesw a.on{background:#fff;color:var(--brand)}
+body.re{--brand:#1d3a5c;--brand2:light-dark(#2f5f8f,#8ab8e6)}
+body.re .modesw a.on{color:#1d3a5c}
+.tag.re{background:light-dark(#e3edf8,#1b2b3d);color:var(--brand2);border-color:transparent;vertical-align:middle;font-size:13px}
+.xlink{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
+.xlink span{flex:1 1 200px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.lgrid.one{grid-template-columns:minmax(0,420px)}
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:var(--ink)}
+.lcard:hover{border-color:var(--brand2)}
+.lcard .ph{aspect-ratio:16/10;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px}
+.lcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.lcard .bd{padding:10px 12px 12px;display:grid;gap:3px}
+.lcard .pr{font:700 20px Archivo,sans-serif}
+@media(max-width:760px){.brand span{display:none}.modesw a{padding:6px 10px;font-size:13.5px}#who{margin-left:auto}}
+#nav a{flex:none}
+@media(max-width:1180px){#who .nm{display:none}#nav a{padding:9px 10px}}
+@media(max-width:600px){.lcard .ph{aspect-ratio:2/1}}
