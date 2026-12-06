@@ -16,9 +16,9 @@ const DEF_CFG={areas:[{name:'Eastside',cities:'Sammamish, Issaquah, Bellevue, Re
 const CHECKLIST=[['contacts','Client contacts and decision-makers confirmed'],['agreement','Signed construction agreement on file'],['proposal','Accepted proposal attached; scope, allowances and exclusions reviewed'],['commitments','Client commitments reviewed with production'],['site','Site photos, notes and access/staging details reviewed'],['finishes','Finish selections reviewed; open items have an owner and due date'],['deposit','Deposit received'],['lead','Production lead assigned and target start confirmed'],['kickoff','Internal sales-to-production kickoff held']];
 
 const S={db:null,user:null,assets:null,dl:null,uid:null,isOwner:false,ready:false,loaded:new Set(),
- contacts:{},properties:{},opps:{},proposals:{},visits:{},files:{},acts:{},team:{},settings:{},
+ contacts:{},properties:{},opps:{},proposals:{},visits:{},files:{},acts:{},team:{},settings:{},deals:{},listings:{},showings:{},offers:{},mode:"con",
  prof:{},f:{scope:'',view:'board',status:'Active',rfrom:'2026-01-01',rto:''},tab:{},viewAs:null,wq:{},onSubmit:null,drawn:''};
-const COLS=['contacts','properties','opps','proposals','visits','files','acts','team','settings'];
+const COLS=['contacts','properties','opps','proposals','visits','files','acts','team','settings','deals','listings','showings','offers'];
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
