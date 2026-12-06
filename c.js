@@ -290,6 +290,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  if(b.tagName==='INPUT')return;
  switch(a){
  case'close':return closeSheet();
+ case'look':setLook(v,true);S.drawn='';return render();
  case'scope':S.f.scope=v;return render();
  case'jump':e.preventDefault();document.getElementById(v+'-sec')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return;
  case'pview':S.f.view=v;if(v==='board')S.f.status='Active';return render();
@@ -361,7 +362,7 @@ function draw(){const r=route();
  if(!rl){$('#nav').innerHTML='';$('#tabbar').innerHTML='';$('#main').innerHTML=`<div class="empty big">You’re signed in, but not on the Gai Custom Construction team yet.<br>Ask an Admin to add you in Settings → Team.</div>`;return}
  const reM=!!(window.RE&&rl!=='production'&&RE.on(r));document.body.classList.toggle('re',reM);if(window.RE&&rl!=='production')RE.track(reM,r);
  modeEl().innerHTML=window.RE&&rl!=='production'?RE.toggle(reM):'';
- const items=reM?RE.nav(rl):rl==='production'?[['my-day','My Day'],...(window.LOCAL?[['settings','Device']]:[])]:[['my-day','My Day'],['pipeline','Pipeline'],['clients','Clients'],['reports','Reports'],...(rl==='admin'?[['settings','Settings']]:window.LOCAL?[['settings','Device']]:[])];
+ const items=reM?RE.nav(rl):rl==='production'?[['my-day','My Day'],['settings',window.LOCAL?'Device':'Appearance']]:[['my-day','My Day'],['pipeline','Pipeline'],['clients','Clients'],['reports','Reports'],['settings',rl==='admin'?'Settings':window.LOCAL?'Device':'Appearance']];
  const cur=reM?RE.cur(r):r.startsWith('opp-')||r.startsWith('summary-')?(rl==='production'?'my-day':'pipeline'):r.startsWith('contact-')?'clients':r;
  const navH=items.map(([k,l])=>`<a href="#${k}" class="${cur===k?'on':''}">${l}</a>`).join('');
  $('#nav').innerHTML=navH;$('#tabbar').innerHTML=navH;$('#tabbar').style.setProperty('--n',items.length);
