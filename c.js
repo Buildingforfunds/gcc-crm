@@ -28,6 +28,7 @@ async function uploadFiles(list,meta,status){if(!S.assets){toast('File uploads a
    const id=await create('files',{...meta,name:file.name||'Photo',assetId:a.id,url:a.url||'',ct:a.contentType||blob.type||file.type,size:a.sizeBytes||blob.size,at:nowIso(),by:me()});ids.push(id)}
   catch(e){toast(`Upload failed for ${file.name}: ${e?.message||e}`)}}
  if(status)status.textContent=ids.length?`${ids.length} uploaded.`:'';return ids}
+window.uploadFiles=uploadFiles;
 const uplBox=(id,label,accept,multi)=>`<div class="upl"><label class="btn primary" for="${id}">${label}</label><input id="${id}" type="file" ${accept?`accept="${accept}"`:''} ${multi?'multiple':''}><div class="small muted mt8" id="${id}St">${accept==='image/*'?'Take a photo or choose from your library. Large photos are resized before upload.':'PDF, spreadsheet, image or document, up to 20 MB.'}</div></div>`;
 
 /* ---------- lead intake ---------- */
@@ -331,7 +332,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'editqual':return qualSheet();
  case'editlists':return listsSheet();
  case'clearsample':return clearSampleSheet();
- default:if(window.LOCAL)return LOCAL.act(a,b);
+ default:if(window.RE&&await RE.act(a,b))return;if(window.LOCAL)return LOCAL.act(a,b);
  }});
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.dataset.stagefor){const o=S.opps[t.dataset.stagefor];const v=t.value;t.value=o.stage;return moveStage(o,v)}
@@ -344,32 +345,35 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f&&t.type===
 document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.kc');if(c){e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move'}});
 document.addEventListener('dragover',e=>{const col=e.target.closest?.('.col');if(col){e.preventDefault();document.querySelectorAll('.col.drop').forEach(x=>x!==col&&x.classList.remove('drop'));col.classList.add('drop')}});
 document.addEventListener('dragleave',e=>{const col=e.target.closest?.('.col');if(col&&!col.contains(e.relatedTarget))col.classList.remove('drop')});
-document.addEventListener('drop',e=>{const col=e.target.closest?.('.col');if(!col)return;e.preventDefault();col.classList.remove('drop');const o=S.opps[e.dataTransfer.getData('text/plain')];if(o)moveStage(o,col.dataset.stage)});
+document.addEventListener('drop',e=>{const col=e.target.closest?.('.col');if(!col)return;e.preventDefault();col.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');const o=S.opps[id];if(o)moveStage(o,col.dataset.stage);else if(window.RE)RE.drop(id,col.dataset.stage)});
 
 /* ---------- render ---------- */
 let rq=0;window.render=function(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})};
+function modeEl(){let m=$('#mode');if(!m){m=document.createElement('div');m.id='mode';$('.top .brand').after(m)}return m}
 function route(){const h=decodeURIComponent(location.hash.slice(1));return h||'my-day'}
 function draw(){const r=route();
- if(r==='inquire'){document.body.classList.add('pubmode');$('#nav').innerHTML='';$('#tabbar').innerHTML='';$('#who').innerHTML='';$('#banner').innerHTML='';
+ if(r==='inquire'){document.body.classList.add('pubmode');modeEl().innerHTML='';$('#nav').innerHTML='';$('#tabbar').innerHTML='';$('#who').innerHTML='';$('#banner').innerHTML='';
   if(S.drawn!=='inquire'){S.drawn='inquire';$('#main').innerHTML=vInquire()}return}
  if(!S.db){S.drawn=r;$('#main').innerHTML=`<div class="empty big">${S.ready?(window.LOCAL?'On-device storage is unavailable in this browser window.':'Sign in to claude.ai with an account this CRM is shared with to use it.'):'Loading…'}</div>`;return}
- if(window.LOCAL&&LOCAL.needsWelcome()){$('#nav').innerHTML='';$('#tabbar').innerHTML='';$('#who').innerHTML='';$('#banner').innerHTML='';if(S.drawn!=='welcome'){S.drawn='welcome';$('#main').innerHTML=LOCAL.welcome()}return}
+ if(window.LOCAL&&LOCAL.needsWelcome()){modeEl().innerHTML='';$('#nav').innerHTML='';$('#tabbar').innerHTML='';$('#who').innerHTML='';$('#banner').innerHTML='';if(S.drawn!=='welcome'){S.drawn='welcome';$('#main').innerHTML=LOCAL.welcome()}return}
  S.drawn=r;
  const rl=role();
  if(!rl){$('#nav').innerHTML='';$('#tabbar').innerHTML='';$('#main').innerHTML=`<div class="empty big">You’re signed in, but not on the Gai Custom Construction team yet.<br>Ask an Admin to add you in Settings → Team.</div>`;return}
- const items=rl==='production'?[['my-day','My Day'],...(window.LOCAL?[['settings','Device']]:[])]:[['my-day','My Day'],['pipeline','Pipeline'],['clients','Clients'],['reports','Reports'],...(rl==='admin'?[['settings','Settings']]:window.LOCAL?[['settings','Device']]:[])];
- const cur=r.startsWith('opp-')||r.startsWith('summary-')?(rl==='production'?'my-day':'pipeline'):r.startsWith('contact-')?'clients':r;
+ const reM=!!(window.RE&&rl!=='production'&&RE.on(r));document.body.classList.toggle('re',reM);if(window.RE&&rl!=='production')RE.track(reM,r);
+ modeEl().innerHTML=window.RE&&rl!=='production'?RE.toggle(reM):'';
+ const items=reM?RE.nav(rl):rl==='production'?[['my-day','My Day'],...(window.LOCAL?[['settings','Device']]:[])]:[['my-day','My Day'],['pipeline','Pipeline'],['clients','Clients'],['reports','Reports'],...(rl==='admin'?[['settings','Settings']]:window.LOCAL?[['settings','Device']]:[])];
+ const cur=reM?RE.cur(r):r.startsWith('opp-')||r.startsWith('summary-')?(rl==='production'?'my-day':'pipeline'):r.startsWith('contact-')?'clients':r;
  const navH=items.map(([k,l])=>`<a href="#${k}" class="${cur===k?'on':''}">${l}</a>`).join('');
  $('#nav').innerHTML=navH;$('#tabbar').innerHTML=navH;$('#tabbar').style.setProperty('--n',items.length);
- $('#who').innerHTML=`${isSales()?'<button class="addbtn" data-act="addlead">+ Lead</button>':''}<span class="nm">${esc(nm(me()))} · ${esc(ROLES[rl])}</span>`;
+ $('#who').innerHTML=`${isSales()?`<button class="addbtn" data-act="${reM?'readd':'addlead'}">+ ${reM?'Deal':'Lead'}</button>`:''}<span class="nm">${esc(nm(me()))} · ${esc(ROLES[rl])}</span>`;
  const nS=Object.values(S.opps).filter(isSample).length;
  const lb=window.LOCAL?LOCAL.banner():'';
  $('#banner').innerHTML=S.viewAs?`<span class="pv">Previewing as ${esc(nm(S.viewAs.uid))} (${esc(ROLES[S.viewAs.role])}).</span><span>${window.LOCAL?'Preview only.':'The database still uses your own access level.'}</span><button class="sm" data-act="exitpreview">Exit preview</button>`:lb||
   (nS?`<span>${nS} sample opportunities (marked <span class="tag sample">Sample</span>) are loaded for testing.</span>${rl==='admin'?'<a href="#settings">Remove them in Settings</a>':''}`:'');
  const ae=document.activeElement;const fid=ae&&ae.id&&$('#main').contains(ae)?ae.id:null;const sel0=fid&&ae.selectionStart;
- let html;if(r==='my-day')html=vMyDay();else if(r==='pipeline'&&isSales())html=vPipeline();else if(r==='clients'&&isSales())html=vClients();else if(r==='reports'&&isSales())html=vReports();else if(r==='settings')html=vSettings();
+ let html;if(reM&&r!=='settings')html=RE.view(r);else if(r==='my-day')html=vMyDay();else if(r==='pipeline'&&isSales())html=vPipeline();else if(r==='clients'&&isSales())html=vClients();else if(r==='reports'&&isSales())html=vReports();else if(r==='settings')html=vSettings();
  else if(r.startsWith('opp-'))html=vOpp(r.slice(4));else if(r.startsWith('contact-')&&isSales())html=vContact(r.slice(8));else if(r.startsWith('summary-'))html=vSummary(r.slice(8));else html=vMyDay();
- $('#main').className=r==='pipeline'&&S.f.view!=='list'?'wide':'';
+ $('#main').className=(r==='pipeline'&&S.f.view!=='list')||(reM&&RE.wide(r))?'wide':'';
  $('#main').innerHTML=html;
  if(fid){const el=document.getElementById(fid);if(el){el.focus();try{el.setSelectionRange(sel0,sel0)}catch{}}}}
 addEventListener('hashchange',()=>{if(!wrap.hidden)closeSheet();S.drawn='';if(route()!=='inquire')document.body.classList.remove('pubmode');draw();scrollTo(0,0)});
