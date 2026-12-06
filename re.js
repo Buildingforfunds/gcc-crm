@@ -450,7 +450,7 @@ window.RE={
  on:r=>r.startsWith('re-')||(r==='settings'&&S.mode==='re'),
  track(reM,r){if(r!=='settings')S.mode=reM?'re':'con';const m=reM?'re':'con';if(TOP[m].includes(r))saveRoute(m,r)},
  toggle(reM){const L=lastRoutes();return `<div class="modesw" role="group" aria-label="Switch CRM"><a href="#${esc(L.con)}" class="${reM?'':'on'}" aria-current="${!reM}">Construction</a><a href="#${esc(L.re)}" class="${reM?'on':''}" aria-current="${reM}">Real Estate</a></div>`},
- nav:rl=>[['re-day','My Day'],['re-pipeline','Deals'],['re-listings','Listings'],['re-contacts','Contacts'],['re-reports','Reports'],...(rl==='admin'?[['settings','Settings']]:window.LOCAL?[['settings','Device']]:[])],
+ nav:rl=>[['re-day','My Day'],['re-pipeline','Deals'],['re-listings','Listings'],['re-contacts','Contacts'],['re-reports','Reports'],['settings',rl==='admin'?'Settings':window.LOCAL?'Device':'Appearance']],
  cur:r=>r.startsWith('re-deal-')?'re-pipeline':r.startsWith('re-listing-')?'re-listings':r.startsWith('re-contact-')?'re-contacts':r,
  wide:r=>r==='re-pipeline'&&S.f.eview!=='list'&&(S.f.estatus||'Active')==='Active',
  view(r){if(r==='re-pipeline')return vDeals();if(r==='re-listings')return vListings();if(r==='re-contacts')return vContacts();if(r==='re-reports')return vReports();
