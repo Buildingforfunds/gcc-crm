@@ -1,0 +1,14 @@
+{
+  "name": "Gai Custom Construction CRM",
+  "short_name": "GCC CRM",
+  "start_url": "./#my-day",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef0ed",
+  "theme_color": "#1f3d36",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"},
+    {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
