@@ -15,6 +15,21 @@ const DEF_CFG={areas:[{name:'Eastside',cities:'Sammamish, Issaquah, Bellevue, Re
  webOwner:''};
 const CHECKLIST=[['contacts','Client contacts and decision-makers confirmed'],['agreement','Signed construction agreement on file'],['proposal','Accepted proposal attached; scope, allowances and exclusions reviewed'],['commitments','Client commitments reviewed with production'],['site','Site photos, notes and access/staging details reviewed'],['finishes','Finish selections reviewed; open items have an owner and due date'],['deposit','Deposit received'],['lead','Production lead assigned and target start confirmed'],['kickoff','Internal sales-to-production kickoff held']];
 
+/* ---- appearance (per device) ---- */
+const LOOKS=[
+ ['carrara','Carrara','Clean and minimal: white header, black type, square corners and a red accent.',{top:'#ffffff',bg:'#f2f2f2',ink:'#0e0e12',acc:'#d5001c',line:'#d8d8db'}],
+ ['silver','GT Silver','Silver-grey page with a graphite header and red accent.',{top:'#24272b',bg:'#e6e8eb',ink:'#24272b',acc:'#d5001c',line:'#cfd3d8'}],
+ ['chalk','Chalk & Bronze','Warm off-white with ink type and a bronze accent.',{top:'#fffdf9',bg:'#f3efe8',ink:'#1d1b18',acc:'#9c6a2e',line:'#ddd6ca'}],
+ ['fir','Fir (original)','The original fir green and orange, always light.',{top:'#1f3d36',bg:'#eef0ed',ink:'#1f3d36',acc:'#e0622a',line:'#d9dfdb'}]];
+const LOOK_FONTS={fir:'family=Archivo:wght@500;600;700&family=Public+Sans:wght@400;500;600',x:'family=Hanken+Grotesk:wght@400;500;600;700'};
+function setLook(k,save){const L=LOOKS.find(l=>l[0]===k)||LOOKS[0];k=L[0];document.documentElement.dataset.look=k;
+ let f=document.getElementById('lookfont');if(!f){f=document.createElement('link');f.id='lookfont';f.rel='stylesheet';document.head.appendChild(f)}
+ const href=`https://fonts.googleapis.com/css2?${LOOK_FONTS[k]||LOOK_FONTS.x}&display=swap`;if(f.href!==href)f.href=href;
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=L[3].top;
+ if(save)try{localStorage.setItem('gcc-look',k)}catch{}}
+function curLook(){return document.documentElement.dataset.look||'carrara'}
+{let k='carrara';try{k=localStorage.getItem('gcc-look')||k}catch{}setLook(k)}
+
 const S={db:null,user:null,assets:null,dl:null,uid:null,isOwner:false,ready:false,loaded:new Set(),
  contacts:{},properties:{},opps:{},proposals:{},visits:{},files:{},acts:{},team:{},settings:{},deals:{},listings:{},showings:{},offers:{},mode:"con",
  prof:{},f:{scope:'',view:'board',status:'Active',rfrom:'2026-01-01',rto:''},tab:{},viewAs:null,wq:{},onSubmit:null,drawn:''};
