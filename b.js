@@ -88,7 +88,7 @@ function vContact(id){const c=S.contacts[id];if(!c)return notFound('Contact');
  ${c.notes?`<p>${esc(c.notes)}</p>`:''}
  <div class="grid2"><section><h2>Properties</h2><div class="mt8">${props.map(p=>`<div class="prop"><b>${esc(p.address)}</b><div class="muted">${esc(p.city)}</div>${p.notes?`<p class="small">${esc(p.notes)}</p>`:''}<button class="sm mt8" data-act="editprop" data-id="${p.id}">Edit</button></div>`).join('')||'<div class="empty">No property yet.</div>'}
  <button class="sm" data-act="addprop" data-id="${id}">+ Add property</button></div></section>
- <section><h2>Opportunities</h2><div class="mt8">${os.map(o=>`<div class="prop"><a href="#opp-${o.id}"><b>${esc(o.type)}</b></a>${statusTag(o)}<div class="muted small">${esc(propOf(o)?.address||cityOf(o)||'')} · ${esc(o.stage)} · ${esc((o.contactRoles||{})[id]||'Decision-maker')}</div><div class="small">Owner ${esc(first(o.ownerId))} · ${money(estValue(o)||null)}</div></div>`).join('')||'<div class="empty">None.</div>'}</div></section></div>`}
+ <section><h2>Opportunities</h2><div class="mt8">${os.map(o=>`<div class="prop"><a href="#opp-${o.id}"><b>${esc(o.type)}</b></a>${statusTag(o)}<div class="muted small">${esc(propOf(o)?.address||cityOf(o)||'')} · ${esc(o.stage)} · ${esc((o.contactRoles||{})[id]||'Decision-maker')}</div><div class="small">Owner ${esc(first(o.ownerId))} · ${money(estValue(o)||null)}</div></div>`).join('')||'<div class="empty">None.</div>'}</div>${window.RE?RE.contactBlock(id):''}</section></div>`}
 const notFound=w=>S.ready?`<div class="empty big">${w} not found. It may have been removed.</div>`:'<div class="empty big">Loading…</div>';
 
 /* ---------- Opportunity ---------- */
