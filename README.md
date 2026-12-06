@@ -49,3 +49,16 @@ Roles change what each person sees, but they are not a security barrier: anyone 
 - **Storage space.** Photos are resized to about 1,800 px before saving. Browsers usually allow several GB, and Settings shows how much is used.
 - **Private browsing windows** don't keep data. Use a normal window or the installed app.
 - **Deleting a record** reaches other devices through the sync folder or a Merge restore. **Replace** removes anything not in the backup file.
+
+## Real Estate side
+Use the **Construction | Real Estate** switch at the top of the screen. Contacts are shared by both sides; everything else is separate. The header turns navy on the Real Estate side.
+
+- **My Day:** new leads to contact, contract deadlines in the next 7 days, overdue and due-today follow-ups, offers awaiting a response, upcoming showings and open houses (plus past ones missing feedback), and closings in the next 30 days.
+- **Deals:** buyers, sellers, investors and leases on a board from New Lead → Consultation → Searching / Listed → Offer → Under Contract → Closed. A deal can be put On hold (with a follow-up date) or marked Lost (with a reason). Each deal has tabs for Timeline, People (co-buyers, lender, escrow, other agent), Search & property, Showings, Offers, Transaction and Files.
+- **Listings:** your listings and properties your buyers are looking at, with photos, days on market, showings and offers. Adding a seller with an address creates the listing automatically.
+- **Offers:** choosing **Mutual acceptance** moves the buyer and seller deals to Under Contract, marks the listing Pending, rejects the other open offers, and sets key dates from the offer's contingencies. You can edit those dates afterwards.
+- **Transaction:** key dates, with a "met" checkbox for each, plus an 11-item closing checklist. **Record closing** saves the final price and commission and marks the listing Sold.
+- **Construction tie-in:** for buyers who plan to remodel, and for closed buyer deals, **Start construction project** creates a Construction opportunity for the same client. The two records link to each other, and Real Estate reports count these referrals.
+- **Reports:** new leads, active and under-contract volume, closed volume, commission earned (GCI), days on market, sale-to-list ratio, conversion by lead source, and reasons deals were lost.
+
+Production users see only the Construction side.
