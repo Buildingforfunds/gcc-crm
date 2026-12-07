@@ -27,6 +27,7 @@ async function init(){
  try{info.persisted=await navigator.storage?.persisted?.();if(!info.persisted)info.persisted=await navigator.storage?.persist?.()}catch{}
  refreshEstimate();
  if(meta.dir){dirHandle=meta.dir;try{const p=await dirHandle.queryPermission({mode:'readwrite'});folderState=p==='granted'?'ok':'reconnect';if(p==='granted')syncNow(true)}catch{folderState='reconnect'}}
+ document.addEventListener('visibilitychange',()=>{if(folderState==='ok'&&document.visibilityState==='visible')syncNow(true)});
  setInterval(()=>{if(folderState==='ok'&&document.visibilityState==='visible')syncNow(true)},120000);
 }
 async function refreshEstimate(){try{const e=await navigator.storage?.estimate?.();if(e){info.usage=e.usage||0;info.quota=e.quota||0}}catch{}}
@@ -86,9 +87,14 @@ async function pickFolder(){dirHandle=await showDirectoryPicker({id:'gcc-crm',mo
 async function reconnect(){if(!dirHandle)return;const p=await dirHandle.requestPermission({mode:'readwrite'});folderState=p==='granted'?'ok':'reconnect';if(folderState==='ok')await syncNow(false)}
 async function disconnect(){dirHandle=null;folderState='none';await run('meta','readwrite',s=>s.delete('dir'));delete meta.dir}
 function scheduleSync(){if(folderState!=='ok')return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(true),8000)}
+async function readInbox(){const ib=await dirHandle.getDirectoryHandle('inbox',{create:true});const done=await ib.getDirectoryHandle('done',{create:true});const fs=[];
+ for await(const[n,h]of ib.entries())if(h.kind==='file'&&/\.json$/i.test(n))fs.push([n,h]);fs.sort((a,b)=>a[0]<b[0]?-1:1);
+ for(const[n,h]of fs){let res;try{res=await window.INBOX.run(JSON.parse(await (await h.getFile()).text()),n)}catch(e){res={file:n,error:'Could not read this request: '+(e?.message||e)}}
+  const w=await (await done.getFileHandle(n,{create:true})).createWritable();await w.write(JSON.stringify(res,null,1));await w.close();await ib.removeEntry(n)}}
 async function syncNow(silent){if(!dirHandle||syncing)return;syncing=true;let st=null;
  try{if((await dirHandle.queryPermission({mode:'readwrite'}))!=='granted'){folderState='reconnect';return}
   try{const fh=await dirHandle.getFileHandle(DATA_FILE);const txt=await (await fh.getFile()).text();if(txt.trim())st=await mergeIn(JSON.parse(txt),'merge')}catch(e){if(e?.name!=='NotFoundError')throw e}
+  if(window.INBOX?.ready())await readInbox();
   const photos=await dirHandle.getDirectoryHandle('photos',{create:true});
   const have=new Set();for await(const[n]of photos.entries())have.add(n);
   const blobs=await readAll('blobs');
@@ -161,5 +167,5 @@ async function inlineImages(root){for(const img of root.querySelectorAll('img'))
 
 ready=init().catch(e=>{console.error(e);document.getElementById('main').innerHTML='<div class="empty big">This browser blocked on-device storage (private browsing can do this). Open the CRM in a normal window.</div>'});
 window.claude={use:async n=>{await ready;if(!idb)return null;return{db,user,assets,downloads}[n]||null}};
-return{needsWelcome,welcome,banner,settingsCard,act,url,inlineImages,meta,canFolder,get folderState(){return folderState}};
+return{needsWelcome,welcome,banner,settingsCard,act,url,inlineImages,meta,canFolder,syncNow,get folderState(){return folderState}};
 })();
