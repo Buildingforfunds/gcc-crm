@@ -388,7 +388,7 @@ async function boot(){render();
  if(!db){draw();return}
  const timer=setTimeout(()=>{if(S.loaded.size<COLS.length)toast('Still connecting to the database…')},10000);
  for(const c of COLS)db.collection(c).onSnapshot(snap=>{const m={};for(const d of snap.docs)m[d.id]={id:d.id,...d.data()};S[c]=m;
-  if(!snap.metadata.fromCache)S.loaded.add(c);if(S.loaded.size===COLS.length)clearTimeout(timer);
+  if(!snap.metadata.fromCache)S.loaded.add(c);if(S.loaded.size===COLS.length){clearTimeout(timer);if(!S.inboxKick&&window.LOCAL?.folderState==="ok"){S.inboxKick=1;setTimeout(()=>LOCAL.syncNow(true),1500)}}
   if(c==='team')loadProfiles();if(c==='team'&&S.loaded.has('team'))ensureOwner();render()},err=>{toast('Database error: '+(err?.message||err.code))});}
 let ownerChecked=false;
 async function ensureOwner(){if(ownerChecked||!S.isOwner||!S.uid)return;if(window.LOCAL)return;ownerChecked=true;if(S.team[S.uid])return;
