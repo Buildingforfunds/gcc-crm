@@ -457,5 +457,5 @@ window.RE={
   if(r.startsWith('re-deal-'))return vDeal(r.slice(8));if(r.startsWith('re-listing-'))return vListing(r.slice(11));if(r.startsWith('re-contact-'))return vContact(r.slice(11));return vDay()},
  drop(id,stage){const d=S.deals[id];if(d&&RS.includes(stage))reMove(d,stage);return!!d},
  contactBlock(id){const ds=deals().filter(d=>(d.contactIds||[]).includes(id));return ds.length?`<h2 class="mt">Real estate</h2><div class="mt8">${ds.map(d=>`<div class="prop"><a href="#re-deal-${d.id}"><b>${esc(d.kind)}</b></a>${dStatus(d)}<div class="small muted">${esc(dList(d)?lTitle(dList(d)):d.areas||'')} · ${esc(d.stage)} · ${money(dValue(d)||null)}</div></div>`).join('')}</div>`:''},
- act};
+ act,createDeal,reMove,reLog,RS};
 })();
