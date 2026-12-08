@@ -45,7 +45,9 @@ async function contract(c){if(side({...c,side:c.side||'re'})!=='re')throw new Er
  await RE.reLog(d.id,'Note',(c.note?c.note+'\n':'')+'Key dates: '+RE.keyDates(t).map(([,l,dt])=>l+' '+fmtD(dt)).join('; ')+(t.remind?`. Reminders ${t.remind} days before each.`:''));
  return{id:d.id,text:`${cname(d)} under contract at ${money(t.price)}; ${RE.keyDates(t).length} key dates set`}}
 const seen=()=>{try{return JSON.parse(localStorage.getItem('gcc-inbox')||'[]')}catch{return[]}};
+const OPS=['newLead','newDeal','stage','note','update','contract'];
 async function run(o,file){const key=o.requestId||file;const done=seen();
+ if((Array.isArray(o)?o:o.changes||[o]).some(c=>!OPS.includes(c.do)))return{defer:true};
  if(done.includes(key))return{file,requestId:key,skipped:'Already applied earlier.'};
  const list=Array.isArray(o)?o:o.changes||[o];const results=[];
  for(const c of list){try{results.push({do:c.do,ok:true,...await one(c)})}catch(e){results.push({do:c.do,ok:false,error:String(e?.message||e)})}}
