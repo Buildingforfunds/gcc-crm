@@ -2,7 +2,7 @@
    Records and photos live in this browser's IndexedDB on this phone or computer. Nothing is sent to a server.
    Provides the same small API the app uses (db, user, assets, downloads) plus backup, restore and folder sync. */
 window.LOCAL=(()=>{
-const DBN='gcc-crm',VER=1,DATA_FILE='gcc-crm-data.json';
+const DBN='gcc-crm',VER=1,DATA_FILE='gcc-crm-data.json',APP_V='20261208054522';
 let idb=null;const docs=new Map(),tomb=new Map(),urls=new Map(),L=[],meta={};let ready,dirHandle=null,folderState='none',syncTimer=0,syncing=false;
 const info={persisted:null,usage:0,quota:0};
 const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
@@ -27,9 +27,14 @@ async function init(){
  try{info.persisted=await navigator.storage?.persisted?.();if(!info.persisted)info.persisted=await navigator.storage?.persist?.()}catch{}
  refreshEstimate();
  if(meta.dir){dirHandle=meta.dir;try{const p=await dirHandle.queryPermission({mode:'readwrite'});folderState=p==='granted'?'ok':'reconnect';if(p==='granted')syncNow(true)}catch{folderState='reconnect'}}
- document.addEventListener('visibilitychange',()=>{if(folderState==='ok'&&document.visibilityState==='visible')syncNow(true)});
+ document.addEventListener('visibilitychange',()=>{checkVersion();if(folderState==='ok'&&document.visibilityState==='visible')syncNow(true)});
+ setInterval(checkVersion,300000);setTimeout(checkVersion,5000);
  setInterval(()=>{if(folderState==='ok'&&document.visibilityState==='visible')syncNow(true)},120000);
 }
+/* auto-update: when a newer version is published, reload once nothing is being edited */
+async function checkVersion(){if(APP_V==='dev'||location.protocol!=='https:')return;try{const v=(await (await fetch('version.json',{cache:'no-store'})).json()).v;
+ if(!v||v===APP_V||syncing)return;const w=document.getElementById('sheetWrap');if((w&&!w.hidden)||document.activeElement?.matches?.('input,textarea,select'))return;
+ if(Date.now()-Number(sessionStorage.getItem('gcc-upd')||0)<600000)return;sessionStorage.setItem('gcc-upd',Date.now());location.reload()}catch{}}
 async function refreshEstimate(){try{const e=await navigator.storage?.estimate?.();if(e){info.usage=e.usage||0;info.quota=e.quota||0}}catch{}}
 
 /* ---- documents ---- */
@@ -90,6 +95,7 @@ function scheduleSync(){if(folderState!=='ok')return;clearTimeout(syncTimer);syn
 async function readInbox(){const ib=await dirHandle.getDirectoryHandle('inbox',{create:true});const done=await ib.getDirectoryHandle('done',{create:true});const fs=[];
  for await(const[n,h]of ib.entries())if(h.kind==='file'&&/\.json$/i.test(n))fs.push([n,h]);fs.sort((a,b)=>a[0]<b[0]?-1:1);
  for(const[n,h]of fs){let res;try{res=await window.INBOX.run(JSON.parse(await (await h.getFile()).text()),n)}catch(e){res={file:n,error:'Could not read this request: '+(e?.message||e)}}
+  if(res?.defer){checkVersion();continue}res.appVersion=APP_V;
   const w=await (await done.getFileHandle(n,{create:true})).createWritable();await w.write(JSON.stringify(res,null,1));await w.close();await ib.removeEntry(n)}}
 async function syncNow(silent){if(!dirHandle||syncing)return;syncing=true;let st=null;
  try{if((await dirHandle.queryPermission({mode:'readwrite'}))!=='granted'){folderState='reconnect';return}
