@@ -43,7 +43,9 @@ const priceRange=d=>d.priceMin||d.priceMax?(d.priceMin&&d.priceMax?`${money(d.pr
 const srcs=()=>cfg().reSources||RSRC;
 const listOpts=(blank)=>[['',blank],...listings().filter(l=>!['Sold','Off market','Expired'].includes(l.status)).sort((a,b)=>lTitle(a).localeCompare(lTitle(b))).map(l=>[l.id,lTitle(l)+(l.ours?' (our listing)':'')])];
 const buyerOpts=(blank)=>[['',blank],...deals().filter(d=>/Buyer|Investor|Lease/.test(d.kind)&&d.status==='Active'&&d.stage!=='Closed').sort((a,b)=>dTitle(a).localeCompare(dTitle(b))).map(d=>[d.id,dTitle(d)])];
-const deadlines=d=>{const t=d.txn||{};if(d.stage!=='Under Contract'||d.status!=='Active')return[];return KEYD.filter(([k])=>k!=='mutual'&&t[k]&&!(t.met||{})[k]).map(([k,l])=>({d,k,l,date:t[k]}))};
+const keyDates=t=>[...KEYD.filter(([k])=>t[k]).map(([k,l])=>[k,l,t[k]]),...Object.entries(t.extra||{}).filter(([,x])=>x&&x.date).map(([k,x])=>[k,x.l,x.date])].sort((a,b)=>String(a[2]).localeCompare(String(b[2])));
+const remindOn=(t,date)=>t.remind>0?addDays(date,-t.remind):'';
+const deadlines=d=>{const t=d.txn||{};if(d.stage!=='Under Contract'||d.status!=='Active')return[];return keyDates(t).filter(([k])=>k!=='mutual'&&!(t.met||{})[k]).map(([k,l,date])=>({d,k,l,date,rem:remindOn(t,date)}))};
 function lastRoutes(){try{return{con:'my-day',re:'re-day',...JSON.parse(localStorage.getItem('gcc-last')||'{}')}}catch{return{con:'my-day',re:'re-day'}}}
 function saveRoute(m,r){try{const L=lastRoutes();L[m]=r;localStorage.setItem('gcc-last',JSON.stringify(L))}catch{}}
 
@@ -77,9 +79,11 @@ function vDay(){const t=today(),t7=addDays(t,7);const scope=S.f.escope||(deals()
  const mine=d=>d&&(scope==='team'||d.ownerId===me());const act=deals().filter(d=>d.status==='Active'&&d.stage!=='Closed'&&mine(d));
  const shows=Object.values(S.showings||{}).filter(s=>s.status==='Scheduled'&&s.date<=t7&&(scope==='team'||mine(S.deals[s.dealId])||mine(S.deals[S.listings[s.listingId]?.sellerDealId])||S.listings[s.listingId]?.ownerId===me())).sort(byWhen);
  const dls=act.flatMap(deadlines).filter(x=>x.date<=t7).sort((a,b)=>a.date.localeCompare(b.date));
+ const rems=act.flatMap(deadlines).filter(x=>x.rem&&x.rem<=t).sort((a,b)=>a.date.localeCompare(b.date));
  const offs=Object.values(S.offers||{}).filter(o=>['Submitted','Countered'].includes(o.status)&&(scope==='team'||mine(S.deals[o.dealId])||mine(S.deals[S.listings[o.listingId]?.sellerDealId])));
  const S7=[
   {k:'new',t:'New leads to contact',h:'No call, text, email or meeting logged yet.',items:act.filter(d=>d.stage==='New Lead'&&!d.lastContact),hot:1},
+  {k:'reminders',t:'Reminders',h:'Contract dates whose reminder day has arrived and that are not yet marked met.',dl:rems,hot:1},
   {k:'deadlines',t:'Contract deadlines (next 7 days)',h:'Contingency, earnest money, appraisal and closing dates on deals under contract that are not yet marked met.',dl:dls,hot:1},
   {k:'overdue',t:'Overdue follow-ups',items:deals().filter(d=>mine(d)&&['Active','On hold'].includes(d.status)&&d.stage!=='Closed'&&d.nextDue&&d.nextDue<t&&!(d.stage==='New Lead'&&!d.lastContact)),hot:1},
   {k:'today',t:'Due today',items:act.filter(d=>d.nextDue===t&&!(d.stage==='New Lead'&&!d.lastContact))},
@@ -188,8 +192,8 @@ function tOffers(d){const os=offersFor(d);
 function tTxn(d){const t=d.txn||{},cl=t.checklist||{},met=t.met||{};const doneN=TXCL.filter(([k])=>cl[k]?.done).length;
  if(dIdx(d)<4&&!t.mutual)return `<div class="empty">The transaction file opens when the deal goes under contract. Accept an offer on the Offers tab, or set the stage to Under Contract.</div><div class="row mt8"><button class="sm" data-act="retxn" data-id="${d.id}">Enter contract details now</button></div>`;
  return `<div class="grid2"><section class="card"><div class="row"><h2>Contract</h2><span class="sp"></span><button class="sm" data-act="retxn" data-id="${d.id}">Edit</button></div>
- <dl class="kv"><dt>Property</dt><dd>${esc(lTitle(dList(d)))}</dd><dt>Contract price</dt><dd><b>${money(t.price)}</b></dd><dt>Earnest money</dt><dd>${money(t.em)}</dd><dt>Escrow / title</dt><dd>${esc(t.escrow||'—')}</dd><dt>Lender</dt><dd>${esc(t.lender||d.lender||'—')}</dd><dt>Other agent</dt><dd>${esc(t.otherAgent||'—')}</dd><dt>Commission</dt><dd>${dRate(d)}% · ${money(gci(d))}</dd></dl></section>
- <section class="card"><h2>Key dates</h2>${KEYD.filter(([k])=>t[k]).sort((a,b)=>String(t[a[0]]).localeCompare(String(t[b[0]]))).map(([k,lb])=>t[k]?`<div class="check"><input type="checkbox" data-act="remetbox" data-id="${d.id}" data-k="${k}"${met[k]||k==='mutual'?' checked':''}${k==='mutual'?' disabled':''} aria-label="${esc(lb)} met"><div class="lb">${esc(lb)}<div class="hint">${esc(fmtD(t[k]))}${met[k]||k==='mutual'?' · met':' · '+esc(inDays(t[k]))}</div></div></div>`:'').join('')||'<p class="muted">No dates entered.</p>'}</section></div>
+ <dl class="kv"><dt>Property</dt><dd>${esc(lTitle(dList(d)))}</dd><dt>Contract price</dt><dd><b>${money(t.price)}</b></dd><dt>Earnest money</dt><dd>${money(t.em)}</dd>${t.credit?`<dt>Seller credit to buyer</dt><dd>${money(t.credit)}</dd>`:''}<dt>Escrow / title</dt><dd>${esc(t.escrow||'—')}</dd><dt>Lender</dt><dd>${esc(t.lender||d.lender||'—')}</dd><dt>Other agent</dt><dd>${esc(t.otherAgent||'—')}</dd><dt>Commission</dt><dd>${dRate(d)}% · ${money(gci(d))}</dd></dl></section>
+ <section class="card"><h2>Key dates</h2>${t.remind>0?`<p class="small muted" style="margin:-4px 0 8px">Reminders ${t.remind} day${t.remind==1?'':'s'} before each date, on My Day.</p>`:''}${keyDates(t).map(([k,lb,dt])=>dt?`<div class="check"><input type="checkbox" data-act="remetbox" data-id="${d.id}" data-k="${k}"${met[k]||k==='mutual'?' checked':''}${k==='mutual'?' disabled':''} aria-label="${esc(lb)} met"><div class="lb">${esc(lb)}<div class="hint">${esc(fmtD(dt))}${met[k]||k==='mutual'?' · met':' · '+esc(inDays(dt))+(remindOn(t,dt)?' · reminder '+esc(fmtD(remindOn(t,dt))):'')}</div></div></div>`:'').join('')||'<p class="muted">No dates entered.</p>'}</section></div>
  <div class="row mt"><h3>Transaction checklist</h3><span class="tag">${doneN} of ${TXCL.length} done</span><span class="sp"></span>${d.stage==='Closed'?`<span class="tag ok">Closed ${esc(fmtD(d.closed?.date))} · ${money(d.closed?.price)}</span>`:`<button class="acc sm" data-act="reclose" data-id="${d.id}">Record closing</button>`}</div>
  ${TXCL.map(([k,lb])=>{const c=cl[k]||{};return `<div class="check"><input type="checkbox" data-act="recheck" data-id="${d.id}" data-k="${k}"${c.done?' checked':''} aria-label="${esc(lb)}"><div class="lb">${esc(lb)}<div class="hint">${c.done?'Done by '+esc(nm(c.by))+' '+fmtD(c.at):'Open'}</div></div></div>`}).join('')}`}
 function tFiles2(d){const fs=dFiles(d.id);
@@ -376,11 +380,12 @@ async function acceptOffer(o,silent){const l=S.listings[o.listingId];
  toast('Under contract. Key dates were set from the offer; check them on the Transaction tab.')}
 function txnSheet(d){const t=d.txn||{};
  sheet('Contract details',`<div class="fr">${fld('Contract price ($)','price',t.price??dValue(d)??'','text','inputmode="numeric"')}${fld('Earnest money ($)','em',t.em??'','text','inputmode="numeric"')}</div>
- <div class="fr">${KEYD.map(([k,l])=>fld(l,k,t[k]||(k==='mutual'?today():''),'date')).join('')}</div>
+ <div class="fr">${KEYD.map(([k,l])=>fld(l,k,t[k]||(k==='mutual'?today():''),'date')).join('')}${Object.entries(t.extra||{}).map(([k,x])=>fld(x.l,'x_'+k,x.date,'date')).join('')}</div>
+ <div class="fr">${fld('Seller credit to buyer ($)','credit',t.credit??'','text','inputmode="numeric"')}${fld('Remind me (days before each date)','remind',t.remind??'','text','inputmode="numeric"')}</div>
  <div class="fr">${fld('Escrow / title company','escrow',t.escrow)}${fld('Lender','lender',t.lender||d.lender)}</div>${fld('Other side’s agent','otherAgent',t.otherAgent)}
  ${fld('Commission rate (%)','commissionPct',d.commissionPct??dRate(d),'text','inputmode="decimal"')}
  ${dIdx(d)<4?cbx('Move deal to Under Contract','move',true):''}`,async fd=>{
-  const p={price:num(fd.price),em:num(fd.em),escrow:fd.escrow,lender:fd.lender,otherAgent:fd.otherAgent};for(const[k]of KEYD)p[k]=fd[k];
+  const p={price:num(fd.price),em:num(fd.em),escrow:fd.escrow,lender:fd.lender,otherAgent:fd.otherAgent};for(const[k]of KEYD)p[k]=fd[k];p.credit=num(fd.credit);p.remind=num(fd.remind);if(t.extra){p.extra={};for(const[k,x]of Object.entries(t.extra))p.extra[k]={...x,date:fd['x_'+k]||''}}
   await upd('deals/'+d.id,{txn:{...(d.txn||{}),...p},commissionPct:num(fd.commissionPct)});await reLog(d.id,'Note',`Contract details: ${money(p.price)}, closing ${fmtD(p.closing)}`);
   if(fd.move)await reMove(S.deals[d.id],'Under Contract')})}
 function closingSheet(d){const t=d.txn||{};const price=num(d.closed?.price)||num(t.price)||dValue(d);
@@ -436,7 +441,7 @@ async function act(a,b){const id=b.dataset.id,v=b.dataset.v,k=b.dataset.k;const 
  case'reclose':closingSheet(d);return true;
  case'reupload':uploadSheet(d);return true;
  case'recon':conSheet(d);return true;
- case'remet':await upd('deals/'+id,{txn:{...(d.txn||{}),met:{...(d.txn?.met||{}),[k]:true}}});await reLog(id,'Note',(KEYD.find(x=>x[0]===k)||[])[1]+' met');toast('Marked met.');return true;
+ case'remet':await upd('deals/'+id,{txn:{...(d.txn||{}),met:{...(d.txn?.met||{}),[k]:true}}});await reLog(id,'Note',(keyDates(d.txn||{}).find(x=>x[0]===k)||[])[1]+' met');toast('Marked met.');return true;
  }return false}
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.dataset.restagefor){const d=S.deals[t.dataset.restagefor];const v=t.value;t.value=d.stage;return reMove(d,v)}
@@ -457,5 +462,5 @@ window.RE={
   if(r.startsWith('re-deal-'))return vDeal(r.slice(8));if(r.startsWith('re-listing-'))return vListing(r.slice(11));if(r.startsWith('re-contact-'))return vContact(r.slice(11));return vDay()},
  drop(id,stage){const d=S.deals[id];if(d&&RS.includes(stage))reMove(d,stage);return!!d},
  contactBlock(id){const ds=deals().filter(d=>(d.contactIds||[]).includes(id));return ds.length?`<h2 class="mt">Real estate</h2><div class="mt8">${ds.map(d=>`<div class="prop"><a href="#re-deal-${d.id}"><b>${esc(d.kind)}</b></a>${dStatus(d)}<div class="small muted">${esc(dList(d)?lTitle(dList(d)):d.areas||'')} · ${esc(d.stage)} · ${money(dValue(d)||null)}</div></div>`).join('')}</div>`:''},
- act,createDeal,reMove,reLog,RS};
+ act,createDeal,reMove,reLog,RS,acceptOffer,keyDates,KEYD};
 })();
