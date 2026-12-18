@@ -2,7 +2,7 @@
    Records and photos live in this browser's IndexedDB on this phone or computer. Nothing is sent to a server.
    Provides the same small API the app uses (db, user, assets, downloads) plus backup, restore and folder sync. */
 window.LOCAL=(()=>{
-const DBN='gcc-crm',VER=1,DATA_FILE='gcc-crm-data.json',APP_V='20261208054522';
+const DBN='gcc-crm',VER=1,DATA_FILE='gcc-crm-data.json',APP_V='20261217193000';
 let idb=null;const docs=new Map(),tomb=new Map(),urls=new Map(),L=[],meta={};let ready,dirHandle=null,folderState='none',syncTimer=0,syncing=false;
 const info={persisted:null,usage:0,quota:0};
 const clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
