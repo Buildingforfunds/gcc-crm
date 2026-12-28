@@ -292,6 +292,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  case'close':return closeSheet();
  case'look':setLook(v,true);S.drawn='';return render();
  case'scope':S.f.scope=v;return render();
+ case'ccall':S.f.ccall=v;return render();
  case'jump':e.preventDefault();document.getElementById(v+'-sec')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return;
  case'pview':S.f.view=v;if(v==='board')S.f.status='Active';return render();
  case'pstatus':S.f.status=v;return render();

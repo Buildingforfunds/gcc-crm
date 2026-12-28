@@ -75,9 +75,13 @@ function pipeList(list){list=[...list].sort((a,b)=>String(a.nextDue||'9').locale
 
 /* ---------- Clients ---------- */
 function vClients(){const q=(S.f.cq||'').toLowerCase(),qd=digits(q);
- let cs=Object.values(S.contacts).filter(c=>{if(!q)return true;const props=Object.values(S.properties).filter(p=>(p.contactIds||[]).includes(c.id));
+ /* people who are only on real estate deals stay on the Real Estate side unless "Everyone" is chosen */
+ const all=S.f.ccall==='all',conIds=new Set([...opps(),...Object.values(S.properties)].flatMap(x=>x.contactIds||[])),reIds=new Set(Object.values(S.deals||{}).flatMap(d=>d.contactIds||[]));
+ const mine=Object.values(S.contacts).filter(c=>conIds.has(c.id)||!reIds.has(c.id));
+ let cs=(all?Object.values(S.contacts):mine).filter(c=>{if(!q)return true;const props=Object.values(S.properties).filter(p=>(p.contactIds||[]).includes(c.id));
   return [c.name,c.email,...props.map(p=>p.address+' '+p.city)].join(' ').toLowerCase().includes(q)||(qd.length>=4&&digits(c.phone).includes(qd))}).sort((a,b)=>lastName(a.name).localeCompare(lastName(b.name)));
- return `<div class="head"><div><h1>Clients</h1><p class="sub">${Object.keys(S.contacts).length} contacts · ${Object.keys(S.properties).length} properties</p></div><button class="acc" data-act="addlead">+ Add lead</button></div>
+ return `<div class="head"><div><h1>Clients</h1><p class="sub">${mine.length} construction contact${mine.length===1?'':'s'} · ${Object.keys(S.properties).length} properties</p></div>
+ <div class="row"><div class="seg"><button data-act="ccall" data-v="con" class="${all?'':'on'}">Construction</button><button data-act="ccall" data-v="all" class="${all?'on':''}">Everyone</button></div><button class="acc" data-act="addlead">+ Add lead</button></div></div>
  <div class="filters"><input type="search" id="cq" data-f="cq" placeholder="Search homeowner name, phone, email or property address" value="${esc(S.f.cq||'')}" aria-label="Search clients"></div>
  ${cs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Contact</th><th>Phone</th><th>Email</th><th>Properties</th><th>Opportunities</th></tr></thead><tbody>${cs.slice(0,200).map(c=>{const props=Object.values(S.properties).filter(p=>(p.contactIds||[]).includes(c.id));const os=opps().filter(o=>(o.contactIds||[]).includes(c.id));
  return `<tr><td><a href="#contact-${c.id}">${esc(c.name)}</a>${sampleTag(c)}</td><td class="nw">${esc(c.phone||'—')}</td><td>${esc(c.email||'—')}</td><td>${props.map(p=>esc(p.address+', '+p.city)).join('<br>')||'—'}</td><td>${os.map(o=>`<a href="#opp-${o.id}">${esc(o.type)}</a> <span class="muted small">${esc(o.status==='Active'?o.stage:o.status)}</span>`).join('<br>')||'—'}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No contacts match. Try part of a phone number or street name.</div>'}`}

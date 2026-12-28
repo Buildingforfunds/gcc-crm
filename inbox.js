@@ -13,11 +13,18 @@ function target(c){const re=side(c)==='re',col=re?'deals':'opps',all=Object.valu
  if(!m.length)throw new Error(`No ${re?'deal':'project'} found for "${c.client||c.name}".`);
  if(m.length>1)throw new Error(`"${c.client||c.name}" matches ${m.length} ${re?'deals':'projects'}: ${m.map(x=>x.id+' ('+cname(x)+', '+x.stage+')').join('; ')}. Use the id.`);
  return m[0]}
+/* one contact per person: an exact phone or email match reuses the existing contact, and a second active record on the same side is refused
+   unless the request says "again":true (a returning client with a new project or deal). */
+async function noDup(c){await new Promise(r=>setTimeout(r,60));/* let a contact added earlier in the same request appear */
+ if(c.contactId)return c;const m=dupMatches(c).find(x=>x.why.includes('same phone')||x.why.includes('same email'));if(!m)return c;
+ const re=c.do==='newDeal',act=Object.values(S[re?'deals':'opps']).find(x=>x.status==='Active'&&(x.contactIds||[]).includes(m.c.id));
+ if(act&&!c.again)throw new Error(`${m.c.name} (${m.why.join(', ')}) already has an active ${re?'deal':'project'}: ${act.id}. Update that one, or add "again":true for a second.`);
+ return{...c,contactId:m.c.id}}
 const LOCKED=['id','history','createdAt','createdBy','contactIds','contactRoles','stage','stageSince'];
 async function one(c){const re=side(c)==='re';
  switch(c.do){
-  case'newLead':{const r=await createLead({...c,scope:c.scope||c.notes||''});if(typeof r==='string')throw new Error(r);return{id:r.id,text:'Construction lead added'}}
-  case'newDeal':{const r=await RE.createDeal(c);if(typeof r==='string')throw new Error(r);return{id:r.id,text:'Real estate deal added'}}
+  case'newLead':{c=await noDup(c);const r=await createLead({...c,scope:c.scope||c.notes||''});if(typeof r==='string')throw new Error(r);return{id:r.id,text:'Construction lead added'}}
+  case'newDeal':{c=await noDup(c);const r=await RE.createDeal(c);if(typeof r==='string')throw new Error(r);return{id:r.id,text:'Real estate deal added'}}
   case'stage':{const x=target(c),L=re?RE.RS:STAGES;if(!re&&c.stage==='Production Handoff')throw new Error('Production Handoff needs the handoff checklist: open the project in the CRM.');if(!L.includes(c.stage))throw new Error(`Stage must be one of: ${L.join(', ')}.`);
    if(re)await RE.reMove(x,c.stage,c.note||'');else await moveStage(x,c.stage,c.note||'');return{id:x.id,text:`${cname(x)} → ${c.stage}`}}
   case'note':{const x=target(c),type=c.type||'Note';if(!(c.text||'').trim())throw new Error('Add the note text.');
