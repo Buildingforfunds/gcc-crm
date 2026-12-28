@@ -26,7 +26,8 @@ async function one(c){const re=side(c)==='re';
    if(!Object.keys(p).length)throw new Error('Nothing to update (stage and contacts change through "stage" and the app).');
    await upd((re?'deals/':'opps/')+x.id,p);return{id:x.id,text:`Updated ${Object.keys(p).join(', ')} for ${cname(x)}`}}
   case'contract':return contract(c);
-  default:throw new Error(`Unknown request "${c.do}". Use newLead, newDeal, stage, note, update or contract.`)}}
+  case'listing':return listing(c);
+  default:throw new Error(`Unknown request "${c.do}". Use newLead, newDeal, stage, note, update, contract or listing.`)}}
 async function contract(c){if(side({...c,side:c.side||'re'})!=='re')throw new Error('Contracts are for real estate deals (side "re").');
  const d=target({...c,side:'re'});const offs=Object.values(S.offers||{}).filter(o=>o.dealId===d.id);
  let o=c.offerId?S.offers[c.offerId]:offs.filter(o=>['Submitted','Countered','Draft','Accepted'].includes(o.status)).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
@@ -44,8 +45,37 @@ async function contract(c){if(side({...c,side:c.side||'re'})!=='re')throw new Er
  if(S.deals[d.id].stage!=='Under Contract')await RE.reMove(S.deals[d.id],'Under Contract');
  await RE.reLog(d.id,'Note',(c.note?c.note+'\n':'')+'Key dates: '+RE.keyDates(t).map(([,l,dt])=>l+' '+fmtD(dt)).join('; ')+(t.remind?`. Reminders ${t.remind} days before each.`:''));
  return{id:d.id,text:`${cname(d)} under contract at ${money(t.price)}; ${RE.keyDates(t).length} key dates set`}}
+/* listing: fills in the property's own fields. Find it by listing id, by the deal's id, by client name, or by address.
+   Everything is checked before anything is saved, so a bad value never leaves a half-updated listing. */
+const LNUM=['price','beds','baths','sqft','year','soldPrice'],LDATE=['listDate','soldDate'],LTEXT=['address','city','mls','lot','link','notes','ownerId'];
+const isDate=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const t=new Date(v+'T00:00:00Z');return!isNaN(t)&&t.toISOString().slice(0,10)===v};
+async function findListing(c){
+ for(let i=0;i<40;i++){const all=Object.values(S.listings||{});let l=null,d=null;
+  if(c.id){l=S.listings[c.id];d=S.deals[c.id]}
+  else if(c.client||c.name)d=target({...c,side:'re'});
+  else if(c.address){const q=lc(c.address),same=all.filter(x=>lc(x.address)===q),m=same.length?same:all.filter(x=>lc(x.address).startsWith(q));
+   if(m.length>1)throw new Error(`"${c.address}" matches ${m.length} listings: ${m.map(x=>x.id+' ('+x.address+')').join('; ')}. Use the id.`);l=m[0]}
+  else throw new Error('Give a listing id, deal id, client name or address.');
+  if(!l&&d){if(!d.listingId)throw new Error(`${cname(d)} has no property on the deal yet.`);l=S.listings[d.listingId]}
+  if(l)return l;await new Promise(r=>setTimeout(r,50))}/* a listing created earlier in the same request can take a moment to appear */
+ throw new Error(`No listing found for "${c.id||c.client||c.name||c.address}".`)}
+async function listing(c){const l=await findListing(c),p={};
+ for(const[k,v]of Object.entries(c.set||{})){
+  if(LNUM.includes(k)){const n=num(v);if(v!==null&&v!==''&&(n===null||n<0))throw new Error(`${k} must be a number.`);p[k]=n}
+  else if(LDATE.includes(k)){if(v&&!isDate(String(v)))throw new Error(`${k} must be a date like 2027-01-31.`);p[k]=v||''}
+  else if(k==='status'){if(!RE.LST.includes(v))throw new Error(`Listing status must be one of: ${RE.LST.join(', ')}.`);p[k]=v}
+  else if(k==='ptype'){if(!RE.PT.includes(v))throw new Error(`Property type must be one of: ${RE.PT.join(', ')}.`);p[k]=v}
+  else if(k==='ours')p[k]=v===true;
+  else if(LTEXT.includes(k)){const t=String(v??'').trim();if(k==='address'&&!t)throw new Error('The address cannot be blank.');if(k==='link'&&t&&!httpsOnly(t))throw new Error('Links must start with https://');
+   if(k==='ownerId'&&t&&!S.team[t])throw new Error('No team member with id '+t+'.');p[k]=t}
+  else throw new Error(`Unknown listing field "${k}". Use ${[...LTEXT,...LNUM,...LDATE,'status','ptype','ours'].join(', ')}.`)}
+ if(!Object.keys(p).length)throw new Error('Nothing to update on the listing.');
+ const was=l.status;if(p.status==='Active'&&!l.listDate&&!p.listDate)p.listDate=today();if(p.status==='Sold'&&!l.soldDate&&!p.soldDate)p.soldDate=today();
+ await upd('listings/'+l.id,p);
+ if(p.status&&p.status!==was&&l.sellerDealId&&S.deals[l.sellerDealId])await RE.reLog(l.sellerDealId,'Note',`Listing status: ${was} → ${p.status}`);
+ return{id:l.id,text:`Listing ${p.address||l.address}: updated ${Object.keys(p).join(', ')}`}}
 const seen=()=>{try{return JSON.parse(localStorage.getItem('gcc-inbox')||'[]')}catch{return[]}};
-const OPS=['newLead','newDeal','stage','note','update','contract'];
+const OPS=['newLead','newDeal','stage','note','update','contract','listing'];
 async function run(o,file){const key=o.requestId||file;const done=seen();
  if((Array.isArray(o)?o:o.changes||[o]).some(c=>!OPS.includes(c.do)))return{defer:true};
  if(done.includes(key))return{file,requestId:key,skipped:'Already applied earlier.'};
